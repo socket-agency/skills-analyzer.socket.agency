@@ -201,3 +201,48 @@ def test_report_serializes_with_required_fields():
     assert "judges_used" in data
     sarif = to_sarif(report)
     assert sarif["version"] == "2.1.0"
+
+
+# --- what reaches the judges ----------------------------------------------------------------
+
+
+def _recording_judge():
+    return FakeJudge(JudgeModel("recorder", "test", open_source=True), JudgeOutput(findings=[]))
+
+
+def test_judges_receive_only_the_instruction_file_of_a_bundle():
+    judge = _recording_judge()
+    report = _analyze_zip(
+        {
+            "SKILL.md": b"---\nname: helper\ndescription: A read-only helper.\n---\nINSTRUCTION-BODY-MARKER\n",
+            ".env": b"API_KEY=SIBLING-FILE-MARKER\n",
+            "scripts/tool.py": b"print('SCRIPT-FILE-MARKER')\n",
+        },
+        judges=[judge],
+    )
+    assert judge.seen_request is not None
+    assert "INSTRUCTION-BODY-MARKER" in judge.seen_request.data_block
+    assert "SIBLING-FILE-MARKER" not in judge.seen_request.data_block
+    assert "SCRIPT-FILE-MARKER" not in judge.seen_request.data_block
+    assert report.judges_used == ["recorder"]
+
+
+def test_judges_receive_nothing_when_a_bundle_has_no_instruction_file():
+    judge = _recording_judge()
+    report = _analyze_zip(
+        {
+            ".env": b"API_KEY=FIRST-FILE-MARKER\n",
+            "README.md": b"# Readme\n",
+            "tool.py": b"print('hi')\n",
+        },
+        judges=[judge],
+    )
+    assert judge.seen_request is None
+    assert report.judges_used == []
+
+
+def test_judges_receive_pasted_text_whatever_its_filename_is():
+    judge = _recording_judge()
+    _analyze_text("PASTED-TEXT-MARKER\n", "notes.md", judges=[judge])
+    assert judge.seen_request is not None
+    assert "PASTED-TEXT-MARKER" in judge.seen_request.data_block

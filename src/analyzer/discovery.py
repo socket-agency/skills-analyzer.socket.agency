@@ -50,6 +50,7 @@ class Discovery:
     primary_path: Path
     scope: str | None = None
     components: list[Component] = field(default_factory=list)
+    primary_was_guessed: bool = False
 
     def primary_is_doc(self) -> bool:
         """True when the primary artifact is a markdown/text instruction file.
@@ -110,6 +111,7 @@ def _claude_md_scope(primary: Path) -> str:
 
 def discover(bundle: Bundle, config: AnalyzerConfig) -> Discovery:
     found = _find_primary(bundle)
+    primary_was_guessed = found is None and bundle.primary_path is None
     if found is None:
         # nothing recognized — fall back to the declared primary or first file as a skill-ish doc
         primary = bundle.primary_path or next(iter(bundle.iter_files()), Path("PASTED.md"))
@@ -119,4 +121,10 @@ def discover(bundle: Bundle, config: AnalyzerConfig) -> Discovery:
 
     scope = _claude_md_scope(primary) if kind is ArtifactKind.CLAUDE_MD else None
     components = [_classify(p, primary) for p in bundle.iter_files()]
-    return Discovery(kind=kind, primary_path=primary, scope=scope, components=components)
+    return Discovery(
+        kind=kind,
+        primary_path=primary,
+        scope=scope,
+        components=components,
+        primary_was_guessed=primary_was_guessed,
+    )

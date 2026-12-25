@@ -54,7 +54,8 @@ def analyze(
     findings += supply_chain.analyze_supply_chain(bundle, discovery, config, osv_query=osv_query)
 
     # judge panel — additive only
-    panel = run_panel(primary_text, config, judges=judges, rng=rng, default_file=str(primary))
+    panel_judges = [] if discovery.primary_was_guessed else judges
+    panel = run_panel(primary_text, config, judges=panel_judges, rng=rng, default_file=str(primary))
     findings += panel.findings
 
     findings = dedupe(findings)
