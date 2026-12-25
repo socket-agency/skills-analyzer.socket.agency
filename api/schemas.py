@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from enum import Enum
 
+from pydantic import BaseModel
+
 
 class ScanMode(str, Enum):
     """Which of the three input channels a submission uses (exactly one per request)."""
@@ -30,3 +32,11 @@ class OutputFormat(str, Enum):
 
     JSON = "json"
     SARIF = "sarif"
+
+
+class AiReviewDisclosure(BaseModel):
+    """What a visitor must know before submitting: whether AI models read the submission."""
+
+    enabled: bool
+    panel_size: int
+    candidate_models: list[str]

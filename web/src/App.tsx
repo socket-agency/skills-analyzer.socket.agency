@@ -1,15 +1,41 @@
 import { AlertTriangle, ScanLine } from "lucide-react";
 import * as React from "react";
 
+import {
+  AI_REVIEW_HEADLINE_ID,
+  AiReviewNotice,
+  type AiReviewState,
+} from "@/components/AiReviewNotice";
 import { ReportView } from "@/components/ReportView";
 import { ScanForm } from "@/components/ScanForm";
-import { ScanError, scanReport, scanSarif, type ScanReport } from "@/lib/api/client";
+import {
+  fetchAiReviewDisclosure,
+  ScanError,
+  scanReport,
+  scanSarif,
+  type ScanReport,
+} from "@/lib/api/client";
 
 export default function App() {
   const [report, setReport] = React.useState<ScanReport | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const lastForm = React.useRef<FormData | null>(null);
+  const [aiReview, setAiReview] = React.useState<AiReviewState>({ status: "loading" });
+
+  React.useEffect(() => {
+    let stillMounted = true;
+    fetchAiReviewDisclosure()
+      .then((disclosure) => {
+        if (stillMounted) setAiReview({ status: "known", disclosure });
+      })
+      .catch(() => {
+        if (stillMounted) setAiReview({ status: "unknown" });
+      });
+    return () => {
+      stillMounted = false;
+    };
+  }, []);
 
   async function handleSubmit(form: FormData) {
     lastForm.current = form;
@@ -52,7 +78,9 @@ export default function App() {
         <span className="text-ink">never executes</span> submitted content — all analysis is static.
       </p>
 
-      <ScanForm busy={busy} onSubmit={handleSubmit} />
+      <ScanForm busy={busy} onSubmit={handleSubmit} submitDescribedBy={AI_REVIEW_HEADLINE_ID}>
+        <AiReviewNotice state={aiReview} />
+      </ScanForm>
 
       {error ? (
         <div
@@ -72,7 +100,7 @@ export default function App() {
       ) : null}
 
       <footer className="mt-12 border-t border-line pt-5 font-mono text-[11px] text-faint">
-        Submissions are ephemeral — never persisted or logged. JSON + SARIF 2.1.0 output.
+        Our server deletes each submission after the scan. JSON + SARIF 2.1.0 output.
       </footer>
     </div>
   );

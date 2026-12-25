@@ -1,6 +1,33 @@
 {
   "components": {
     "schemas": {
+      "AiReviewDisclosure": {
+        "description": "What a visitor must know before submitting: whether AI models read the submission.",
+        "properties": {
+          "candidate_models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Candidate Models",
+            "type": "array"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "panel_size": {
+            "title": "Panel Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "panel_size",
+          "candidate_models"
+        ],
+        "title": "AiReviewDisclosure",
+        "type": "object"
+      },
       "ArtifactKind": {
         "description": "The three artifact kinds v1 recognizes, each with its own analysis profile.",
         "enum": [
@@ -489,6 +516,25 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/ai-review": {
+      "get": {
+        "description": "Say whether AI models read a submission, so the SPA can tell the visitor before a scan.",
+        "operationId": "ai_review_api_ai_review_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiReviewDisclosure"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ai Review"
+      }
+    },
     "/scan": {
       "post": {
         "description": "Scan one artifact submission and return a ``ScanReport`` (JSON or SARIF).",

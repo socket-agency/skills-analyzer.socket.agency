@@ -4,6 +4,7 @@ import type { components, paths } from "./types";
 
 type RawScanReport = components["schemas"]["ScanReport"];
 
+export type AiReviewDisclosure = components["schemas"]["AiReviewDisclosure"];
 export type Finding = components["schemas"]["Finding"];
 export type Component = components["schemas"]["Component"];
 export type ImportRef = components["schemas"]["ImportRef"];
@@ -76,6 +77,22 @@ export async function scanReport(form: FormData): Promise<ScanReport> {
     throw new ScanError(await safeDetail(response), response.status);
   }
   return normalize(data);
+}
+
+const AI_REVIEW_DISCLOSURE_TIMEOUT_MS = 5000;
+
+export async function fetchAiReviewDisclosure(): Promise<AiReviewDisclosure> {
+  const { data, response } = await client.GET("/api/ai-review", {
+    signal: AbortSignal.timeout(AI_REVIEW_DISCLOSURE_TIMEOUT_MS),
+  });
+  if (
+    typeof data?.enabled !== "boolean" ||
+    typeof data.panel_size !== "number" ||
+    !Array.isArray(data.candidate_models)
+  ) {
+    throw new Error(`AI review disclosure failed (HTTP ${response.status}).`);
+  }
+  return data;
 }
 
 /** Re-run the scan asking for SARIF 2.1.0 (used by the Download SARIF button). */

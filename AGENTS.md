@@ -89,6 +89,16 @@ AST/dataflow → obfuscation → supply-chain/OSV → judge panel → score/verd
 - **Scan config is dependency-injected** (`api/deps.py` `get_scan_context`): prod uses
   `DEFAULT_CONFIG` + real OSV; tests override the dependency to disable OSV and stub its query
   (offline). `JUDGE_LIVE=1` flips live judges on with no code change (`DEFAULT_CONFIG` reads it).
+- **AI review disclosure** (`GET /api/ai-review`): returns `enabled`, `panel_size` and
+  `candidate_models` from the same scan config that `/scan` uses. The SPA loads it on start and
+  shows `AiReviewNotice` above the "Run scan" button; when the request fails, the notice says that
+  AI models MAY read the submission (fail towards the warning; the request times out after 5 s).
+  Only the primary file reaches the judges (`analyze.py` passes `primary_text`), and only when it
+  is pasted text or a recognised `SKILL.md` / `AGENTS.md` / `CLAUDE.md`: when `discover()` had to
+  guess the primary file (`Discovery.primary_was_guessed`, e.g. a zip whose first file is a
+  dotfile with secrets), `analyze()` runs the panel with no judges. The notice also names OSV.dev,
+  because dependency names and versions go there with judges on or off. Keep the notice true
+  whenever the judge or egress wiring changes.
 - **Typed contract**: `api/dump_openapi.py` writes `web/openapi.json` (committed); `bun run gen:api`
   → `web/src/lib/api/types.ts` (committed); `openapi-fetch` client in `web/src/lib/api/client.ts`.
   Drift guarded by `tests/test_openapi_contract.py` + `scripts/check-openapi-drift.sh`.

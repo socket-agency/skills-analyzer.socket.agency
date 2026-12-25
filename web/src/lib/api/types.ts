@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/ai-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ai Review
+         * @description Say whether AI models read a submission, so the SPA can tell the visitor before a scan.
+         */
+        get: operations["ai_review_api_ai_review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/scan": {
         parameters: {
             query?: never;
@@ -28,6 +48,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AiReviewDisclosure
+         * @description What a visitor must know before submitting: whether AI models read the submission.
+         */
+        AiReviewDisclosure: {
+            /** Candidate Models */
+            candidate_models: string[];
+            /** Enabled */
+            enabled: boolean;
+            /** Panel Size */
+            panel_size: number;
+        };
         /**
          * ArtifactKind
          * @description The three artifact kinds v1 recognizes, each with its own analysis profile.
@@ -221,6 +253,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    ai_review_api_ai_review_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiReviewDisclosure"];
+                };
+            };
+        };
+    };
     scan_scan_post: {
         parameters: {
             query?: {

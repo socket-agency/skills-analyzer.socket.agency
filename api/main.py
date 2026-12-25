@@ -27,10 +27,11 @@ from analyzer.bundle import Bundle
 from analyzer.ingest.archive import IngestError, ingest_zip
 from analyzer.ingest.git import ingest_git
 from analyzer.ingest.text import ingest_text
+from analyzer.judges.panel import panel_size_for
 from analyzer.models import ScanReport
 from analyzer.render.sarif import to_sarif
 from api.deps import ScanContext, get_scan_context
-from api.schemas import KindHint, OutputFormat, ScanMode
+from api.schemas import AiReviewDisclosure, KindHint, OutputFormat, ScanMode
 
 # Configure logging at the app (not in the web-free engine). uvicorn doesn't attach a
 # root handler, so without this the engine's WARN logs (e.g. a judge that failed) and our
@@ -109,6 +110,20 @@ def _wants_sarif(fmt: str | None, accept: str | None) -> bool:
 @app.get("/api/health", include_in_schema=False)
 async def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/ai-review", response_model=AiReviewDisclosure)
+async def ai_review(ctx: ScanContext = Depends(get_scan_context)) -> AiReviewDisclosure:
+    """Say whether AI models read a submission, so the SPA can tell the visitor before a scan."""
+    config = ctx.config
+    panel_size = panel_size_for(config.judge_registry, config.panel_size)
+    if not config.judge_live or panel_size <= 0:
+        return AiReviewDisclosure(enabled=False, panel_size=0, candidate_models=[])
+    return AiReviewDisclosure(
+        enabled=True,
+        panel_size=panel_size,
+        candidate_models=[m.model_id for m in config.judge_registry if m.enabled],
+    )
 
 
 @app.post("/scan", response_model=ScanReport)

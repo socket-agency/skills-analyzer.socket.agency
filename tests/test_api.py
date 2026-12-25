@@ -12,7 +12,7 @@ import zipfile
 
 from fastapi.testclient import TestClient
 
-from analyzer.config import DEFAULT_CONFIG
+from analyzer.config import DEFAULT_CONFIG, JudgeModel
 from api.deps import ScanContext, get_scan_context
 from api.main import app
 
@@ -288,5 +288,59 @@ def test_submitted_content_is_not_logged(caplog):
                 },
             )
         assert secret not in caplog.text
+    finally:
+        _teardown()
+
+
+# --- AI review disclosure -------------------------------------------------------------------
+
+
+def test_ai_review_disclosure_is_off_when_judges_are_not_live():
+    client = _client(dataclasses.replace(DEFAULT_CONFIG, osv_enabled=False, judge_live=False))
+    try:
+        resp = client.get("/api/ai-review")
+        assert resp.status_code == 200
+        assert resp.json() == {"enabled": False, "panel_size": 0, "candidate_models": []}
+    finally:
+        _teardown()
+
+
+def test_ai_review_disclosure_names_every_model_that_may_read_a_submission():
+    client = _client(dataclasses.replace(DEFAULT_CONFIG, osv_enabled=False, judge_live=True))
+    try:
+        body = client.get("/api/ai-review").json()
+        assert body["enabled"] is True
+        assert body["panel_size"] == 3
+        assert body["candidate_models"] == [m.model_id for m in DEFAULT_CONFIG.judge_registry]
+    finally:
+        _teardown()
+
+
+def test_ai_review_disclosure_leaves_out_models_that_are_switched_off():
+    registry = (
+        JudgeModel("openrouter/a/one", "a", open_source=True),
+        JudgeModel("openrouter/b/two", "b", enabled=False),
+    )
+    config = dataclasses.replace(
+        DEFAULT_CONFIG, osv_enabled=False, judge_live=True, judge_registry=registry
+    )
+    client = _client(config)
+    try:
+        body = client.get("/api/ai-review").json()
+        assert body == {
+            "enabled": True,
+            "panel_size": 1,
+            "candidate_models": ["openrouter/a/one"],
+        }
+    finally:
+        _teardown()
+
+
+def test_ai_review_disclosure_is_off_when_no_model_can_be_drawn():
+    config = dataclasses.replace(DEFAULT_CONFIG, osv_enabled=False, judge_live=True, panel_size=0)
+    client = _client(config)
+    try:
+        body = client.get("/api/ai-review").json()
+        assert body == {"enabled": False, "panel_size": 0, "candidate_models": []}
     finally:
         _teardown()

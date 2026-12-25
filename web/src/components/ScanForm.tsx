@@ -36,10 +36,12 @@ function isZipFile(file: File): boolean {
 export interface ScanFormProps {
   busy: boolean;
   onSubmit: (form: FormData) => void;
+  children?: React.ReactNode;
+  submitDescribedBy?: string;
 }
 
 /** The three-mode submission panel: paste text, upload a .zip, or scan a git URL. */
-export function ScanForm({ busy, onSubmit }: ScanFormProps) {
+export function ScanForm({ busy, onSubmit, children, submitDescribedBy }: ScanFormProps) {
   const [mode, setMode] = React.useState<ScanMode>("text");
   const [content, setContent] = React.useState("");
   const [kindHint, setKindHint] = React.useState<string>("skill");
@@ -193,8 +195,15 @@ export function ScanForm({ busy, onSubmit }: ScanFormProps) {
         </TabsContent>
       </Tabs>
 
+      {children ? <div className="mt-5">{children}</div> : null}
+
       <div className="mt-5 flex justify-end">
-        <Button onClick={submit} disabled={!canSubmit} size="lg">
+        <Button
+          onClick={submit}
+          disabled={!canSubmit}
+          size="lg"
+          aria-describedby={submitDescribedBy}
+        >
           {busy ? <Loader2 className="animate-spin" /> : <Radar />}
           {busy ? "Scanning…" : "Run scan"}
         </Button>

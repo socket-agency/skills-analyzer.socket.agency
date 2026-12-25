@@ -268,6 +268,12 @@ def select_panel(
     return chosen[:size]
 
 
+def panel_size_for(registry: tuple[JudgeModel, ...], size: int) -> int:
+    """How many models a draw selects: one per distinct enabled provider, capped at ``size``."""
+    providers = {m.provider for m in registry if m.enabled}
+    return max(0, min(size, len(providers)))
+
+
 # --- dispatch + aggregation -----------------------------------------------------------------
 
 

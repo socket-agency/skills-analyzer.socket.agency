@@ -13,6 +13,7 @@ from analyzer.judges.fake import FakeJudge
 from analyzer.judges.panel import (
     build_data_block,
     build_system_prompt,
+    panel_size_for,
     parse_judge_output,
     run_panel,
     select_panel,
@@ -185,6 +186,19 @@ def test_select_panel_is_stratified():
         providers = [m.provider for m in panel]
         assert len(set(providers)) == len(providers)  # distinct providers, never 3-of-one-lab
         assert any(m.open_source for m in panel)  # at least one open-source model
+
+
+def test_panel_size_for_matches_the_number_of_models_that_a_draw_selects():
+    one_lab = (JudgeModel("a1", "anthropic"), JudgeModel("a2", "anthropic"))
+    with_disabled = (
+        JudgeModel("a1", "anthropic"),
+        JudgeModel("o1", "openai", enabled=False),
+        JudgeModel("q1", "openrouter", open_source=True),
+    )
+    for registry in (DEFAULT_CONFIG.judge_registry, one_lab, with_disabled, ()):
+        for size in (-1, 0, 1, 3, 9):
+            drawn = select_panel(registry, size, random.Random(7))
+            assert panel_size_for(registry, size) == len(drawn)
 
 
 # (h) live-judge robustness: a slow model must abstain, not hang the panel -------------------

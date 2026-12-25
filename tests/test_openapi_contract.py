@@ -29,3 +29,8 @@ def test_scan_path_is_documented():
     schema = app.openapi()
     assert "/scan" in schema["paths"]
     assert "post" in schema["paths"]["/scan"]
+
+
+def test_ai_review_path_is_documented():
+    schema = app.openapi()
+    assert "get" in schema["paths"]["/api/ai-review"]
