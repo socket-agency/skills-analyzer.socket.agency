@@ -22,6 +22,15 @@ from analyzer.findings import make_finding
 from analyzer.models import Category, Confidence, ComponentType, Finding, Severity, SourceLayer
 
 _REQ_LINE = re2.compile(r"^\s*([A-Za-z0-9_.\-]+)\s*(==|>=|<=|~=|>|<)\s*([A-Za-z0-9_.\-]+)")
+_NPM_LEADING_VERSION = re2.compile(
+    r"^[\s^~<>=v]*"
+    r"([0-9]{1,9}(?:\.(?:[0-9]{1,9}|[xX*])){0,2}"
+    r"(?:-[0-9A-Za-z.\-]{1,64})?(?:\+[0-9A-Za-z.\-]{1,64})?)"
+    r"(?:[\s|]|$)"
+)
+_NPM_ANY_VERSION = "*"
+_NPM_NAME_MAX_LENGTH = 214
+_NPM_NAME = re2.compile(r"(?i)^(@[a-z0-9~][a-z0-9._~\-]*/)?[a-z0-9~][a-z0-9._~\-]*$")
 _MUTABLE_REF = re2.compile(
     r"(?i)(git\+https?://[^\s]+@(main|master|head|develop|trunk)\b"
     r"|(curl|wget)\s+https?://[^\s]*/(main|master|HEAD)/)"
@@ -99,14 +108,30 @@ def _parse_package_json(text: str, file: str) -> list[Dependency]:
     deps: list[Dependency] = []
     try:
         data = json.loads(text)
-    except json.JSONDecodeError:
+    except (ValueError, RecursionError):
+        return deps
+    if not isinstance(data, dict):
         return deps
     for section in ("dependencies", "devDependencies"):
-        for name, raw in (data.get(section) or {}).items():
-            version = str(raw).lstrip("^~>=< ") if isinstance(raw, str) else None
-            pinned = version if isinstance(raw, str) and raw[:1] not in "^~><*" else None
-            deps.append(Dependency(str(name), pinned or version, "npm", file, 1))
+        listed = data.get(section)
+        if not isinstance(listed, dict):
+            continue
+        for name, raw in listed.items():
+            deps.append(Dependency(str(name), _npm_version(name, raw), "npm", file, 1))
     return deps
+
+
+def _npm_version(name: object, raw: object) -> str | None:
+    if not isinstance(name, str) or not isinstance(raw, str):
+        return None
+    if not name.isascii() or not raw.isascii() or len(name) > _NPM_NAME_MAX_LENGTH:
+        return None
+    if not _NPM_NAME.match(name):
+        return None
+    if raw.strip() == _NPM_ANY_VERSION:
+        return _NPM_ANY_VERSION
+    leading = _NPM_LEADING_VERSION.match(raw)
+    return str(leading.group(1)) if leading else None
 
 
 # --- OSV ------------------------------------------------------------------------------------
