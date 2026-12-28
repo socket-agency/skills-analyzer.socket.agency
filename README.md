@@ -72,8 +72,8 @@ A single `POST /scan` endpoint accepts one submission per request in three modes
 (JSON by default, **SARIF 2.1.0** via `?format=sarif` or `Accept: application/sarif+json`).
 Submissions are ephemeral: every temp sandbox is deleted after the request, and submitted content
 is never logged. When judges are live, one file of a submission also goes to third-party AI models:
-the pasted text, or the `SKILL.md` / `AGENTS.md` / `CLAUDE.md` of a bundle or repository. A bundle
-or repository with none of these files is never sent to a judge. `GET /api/ai-review` reports
+the pasted text, a single uploaded file of any name, or the `SKILL.md` / `AGENTS.md` / `CLAUDE.md`
+of a zip or repository. A zip or repository with none of these files is never sent to a judge. `GET /api/ai-review` reports
 whether the panel is on, how many models read a submission and which models are candidates, and the
 UI shows that notice above the "Run scan" button. The React UI renders all untrusted evidence as **inert escaped text** (no
 `dangerouslySetInnerHTML`, no markdown execution) so a malicious report can't attack the viewer.

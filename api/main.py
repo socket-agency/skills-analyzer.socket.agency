@@ -18,7 +18,17 @@ import logging
 from pathlib import Path
 
 import anyio.to_thread
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import (
+    Depends,
+    FastAPI,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+)
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -113,8 +123,11 @@ async def health() -> dict[str, str]:
 
 
 @app.get("/api/ai-review", response_model=AiReviewDisclosure)
-async def ai_review(ctx: ScanContext = Depends(get_scan_context)) -> AiReviewDisclosure:
+async def ai_review(
+    response: Response, ctx: ScanContext = Depends(get_scan_context)
+) -> AiReviewDisclosure:
     """Say whether AI models read a submission, so the SPA can tell the visitor before a scan."""
+    response.headers["Cache-Control"] = "no-store"
     config = ctx.config
     panel_size = panel_size_for(config.judge_registry, config.panel_size)
     if not config.judge_live or panel_size <= 0:

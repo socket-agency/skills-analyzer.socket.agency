@@ -301,6 +301,7 @@ def test_ai_review_disclosure_is_off_when_judges_are_not_live():
         resp = client.get("/api/ai-review")
         assert resp.status_code == 200
         assert resp.json() == {"enabled": False, "panel_size": 0, "candidate_models": []}
+        assert resp.headers["cache-control"] == "no-store"
     finally:
         _teardown()
 

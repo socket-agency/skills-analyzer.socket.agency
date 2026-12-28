@@ -15,7 +15,7 @@ const QUIET_LINE_CLASS = "flex items-start gap-2 font-mono text-xs leading-relax
 const ICON_CLASS = "mt-0.5 size-4 shrink-0 text-caution";
 const OPENROUTER_MODEL_PREFIX = "openrouter/";
 const SENT_FILE_SENTENCE =
-  "The file is the text that you paste, or the SKILL.md, AGENTS.md or CLAUDE.md of a bundle or repository. A bundle or repository with none of these files is not sent to AI models.";
+  "The file is the text that you paste, the single file that you upload, or the SKILL.md, AGENTS.md or CLAUDE.md of a zip or repository. A zip or repository with none of these files is not sent to AI models.";
 const DEPENDENCY_LOOKUP_SENTENCE =
   "Names and versions of the dependencies that your submission lists are checked against OSV.dev.";
 
@@ -32,10 +32,13 @@ export function AiReviewNotice({ state }: { state: AiReviewState }) {
     return (
       <div className={QUIET_LINE_CLASS}>
         <Loader2 className="mt-0.5 size-3.5 shrink-0 animate-spin" aria-hidden />
-        <p id={AI_REVIEW_HEADLINE_ID} role="status">
-          Checking whether AI models read submissions. Until this check finishes, assume that they
-          do.
-        </p>
+        <div>
+          <p id={AI_REVIEW_HEADLINE_ID} role="status">
+            Checking whether AI models read submissions. Until this check finishes, assume that
+            they do.
+          </p>
+          <p>{DEPENDENCY_LOOKUP_SENTENCE}</p>
+        </div>
       </div>
     );
   }
@@ -51,6 +54,7 @@ export function AiReviewNotice({ state }: { state: AiReviewState }) {
             AI models. {SENT_FILE_SENTENCE} Do not submit a file that you are not allowed to share
             with them.
           </p>
+          <p className="mt-2 text-muted">{DEPENDENCY_LOOKUP_SENTENCE}</p>
         </div>
       </div>
     );

@@ -81,15 +81,23 @@ export async function scanReport(form: FormData): Promise<ScanReport> {
 
 const AI_REVIEW_DISCLOSURE_TIMEOUT_MS = 5000;
 
+function isAiReviewDisclosure(value: unknown): value is AiReviewDisclosure {
+  if (typeof value !== "object" || value === null) return false;
+  const { enabled, panel_size: panelSize, candidate_models: candidateModels } = value as Record<
+    string,
+    unknown
+  >;
+  if (typeof enabled !== "boolean" || !Number.isInteger(panelSize)) return false;
+  if (!Array.isArray(candidateModels)) return false;
+  if (!candidateModels.every((modelId) => typeof modelId === "string")) return false;
+  return !enabled || ((panelSize as number) >= 1 && candidateModels.length >= 1);
+}
+
 export async function fetchAiReviewDisclosure(): Promise<AiReviewDisclosure> {
   const { data, response } = await client.GET("/api/ai-review", {
     signal: AbortSignal.timeout(AI_REVIEW_DISCLOSURE_TIMEOUT_MS),
   });
-  if (
-    typeof data?.enabled !== "boolean" ||
-    typeof data.panel_size !== "number" ||
-    !Array.isArray(data.candidate_models)
-  ) {
+  if (!isAiReviewDisclosure(data)) {
     throw new Error(`AI review disclosure failed (HTTP ${response.status}).`);
   }
   return data;

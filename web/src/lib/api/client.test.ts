@@ -44,4 +44,18 @@ describe("fetchAiReviewDisclosure", () => {
   it("rejects a 200 response that is not a disclosure", async () => {
     await expect(fetchDisclosureWith(jsonResponse({}))).rejects.toThrow();
   });
+
+  it("accepts a disclosure that says the panel is off", async () => {
+    const off = { enabled: false, panel_size: 0, candidate_models: [] };
+    await expect(fetchDisclosureWith(jsonResponse(off))).resolves.toEqual(off);
+  });
+
+  it.each([
+    ["a model id that is not text", { ...DISCLOSURE, candidate_models: [null] }],
+    ["a panel that is on with no reader", { ...DISCLOSURE, panel_size: 0 }],
+    ["a panel that is on with no candidate", { ...DISCLOSURE, candidate_models: [] }],
+    ["a panel size that is not a whole number", { ...DISCLOSURE, panel_size: 1.5 }],
+  ])("rejects %s", async (_case, body) => {
+    await expect(fetchDisclosureWith(jsonResponse(body))).rejects.toThrow();
+  });
 });

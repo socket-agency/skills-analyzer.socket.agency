@@ -21,6 +21,7 @@ describe("AiReviewNotice", () => {
     expect(screen.getByRole("status")).toHaveTextContent("AI models read your submission");
     expect(screen.getByText(/passes through OpenRouter, a third-party service/)).toBeInTheDocument();
     expect(screen.getByText(/with none of these files is not sent to AI models/)).toBeInTheDocument();
+    expect(screen.getByText(/the single file that you upload/)).toBeInTheDocument();
     expect(screen.getByText(/Downloading SARIF runs the scan again/)).toBeInTheDocument();
     expect(screen.getByText(/to 2 of these\s+third-party AI models/)).toBeInTheDocument();
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
@@ -62,6 +63,7 @@ describe("AiReviewNotice", () => {
     render(<AiReviewNotice state={{ status: "unknown" }} />);
 
     expect(screen.getByText("AI models may read your submission")).toBeInTheDocument();
+    expect(screen.getByText(/checked against OSV\.dev/)).toBeInTheDocument();
   });
 
   it("shows a pending line while the check is running", () => {
@@ -70,5 +72,6 @@ describe("AiReviewNotice", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "Checking whether AI models read submissions. Until this check finishes, assume that they do.",
     );
+    expect(screen.getByText(/checked against OSV\.dev/)).toBeInTheDocument();
   });
 });

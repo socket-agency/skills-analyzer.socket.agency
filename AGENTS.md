@@ -94,10 +94,13 @@ AST/dataflow → obfuscation → supply-chain/OSV → judge panel → score/verd
   shows `AiReviewNotice` above the "Run scan" button; when the request fails, the notice says that
   AI models MAY read the submission (fail towards the warning; the request times out after 5 s).
   Only the primary file reaches the judges (`analyze.py` passes `primary_text`), and only when it
-  is pasted text or a recognised `SKILL.md` / `AGENTS.md` / `CLAUDE.md`: when `discover()` had to
+  is pasted text, a single uploaded file (the SPA submits it in text mode, whatever its name) or a
+  recognised `SKILL.md` / `AGENTS.md` / `CLAUDE.md`: when `discover()` had to
   guess the primary file (`Discovery.primary_was_guessed`, e.g. a zip whose first file is a
   dotfile with secrets), `analyze()` runs the panel with no judges. The notice also names OSV.dev,
-  because dependency names and versions go there with judges on or off. Keep the notice true
+  because dependency names and versions go there with judges on or off (`_npm_version`
+  keeps only the leading version of a valid npm name, so a URL dependency with a token never
+  leaves). Keep the notice true
   whenever the judge or egress wiring changes.
 - **Typed contract**: `api/dump_openapi.py` writes `web/openapi.json` (committed); `bun run gen:api`
   → `web/src/lib/api/types.ts` (committed); `openapi-fetch` client in `web/src/lib/api/client.ts`.
